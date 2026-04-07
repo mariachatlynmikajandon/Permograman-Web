@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  db:
+    restart: always
+    environment:
+      POSTGRES_USER: ${PROD_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${PROD_DB_PASSWORD:-securepassword}
+      POSTGRES_DB: ${PROD_DB_NAME:-myapp_prod}
+    volumes:
+      - prod_postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    restart: always
+    environment:
+      - DATABASE_URL=host=db user=${PROD_DB_USER:-postgres} password=${PROD_DB_PASSWORD:-securepassword} dbname=${PROD_DB_NAME:-myapp_prod} port=5432 sslmode=disable TimeZone=UTC
+      - GIN_MODE=release
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    ports:
+      - "80:80"
+      - "443:443"
+    restart: always
+
+volumes:
+  prod_postgres_data:
